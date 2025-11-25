@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Scope + | バーチャルスコープ・プラス</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Orbitron:wght@500;700;900&family=Zen+Kurenaido&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #050505;
+            --card-bg: #12121a;
+            --primary: #00f2ff;
+            --secondary: #7000ff;
+            --text: #ffffff;
+            --text-dim: #a0a0b0;
+            --accent-green: #00ff9d;
+            --accent-pink: #ff00de;
+            --accent-gold: #ffd700;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(112, 0, 255, 0.15) 0%, transparent 25%),
+                radial-gradient(circle at 90% 80%, rgba(0, 242, 255, 0.1) 0%, transparent 25%);
+            padding: 20px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 600px;
+            min-height: 850px;
+            background: rgba(18, 18, 26, 0.95);
+            backdrop-filter: blur(15px);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            padding: 30px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 26px;
+            letter-spacing: 2px;
+            background: linear-gradient(90deg, var(--primary), #fff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 0;
+            text-shadow: 0 0 20px rgba(0, 242, 255, 0.3);
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: var(--text-dim);
+            margin-top: 5px;
+            font-weight: 500;
+        }
+
+        /* Screens */
+        .screen {
+            display: none;
+            flex-direction: column;
+            flex-grow: 1;
+            animation: fadeIn 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .screen.active { display: flex; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Welcome Screen */
+        .welcome-content {
+            text-align: center;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .hero-visual {
+            font-size: 80px;
+            margin-bottom: 25px;
+            position: relative;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .concept-text {
+            color: var(--text-dim);
+            font-size: 15px;
+            line-height: 1.8;
+            margin-bottom: 40px;
+            max-width: 90%;
+        }
+
+        .sub-btn {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.2);
+            color: var(--text-dim);
+            padding: 12px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: all 0.2s;
+        }
+        .sub-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        /* Quiz Area */
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--secondary), var(--primary));
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .question-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 20px;
+            padding: 30px 25px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            margin-bottom: 20px;
+        }
+
+        .category-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            background: rgba(112, 0, 255, 0.15);
+            color: var(--primary);
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+            border: 1px solid rgba(112, 0, 255, 0.3);
+        }
+
+        .question-text {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .option-btn {
+            background: linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text);
+            padding: 16px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            font-size: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .option-btn:hover {
+            background: rgba(0, 242, 255, 0.1);
+            border-color: var(--primary);
+            padding-left: 25px;
+        }
+
+        /* Result Screen */
+        .result-container {
+            overflow-y: auto;
+            padding-right: 5px;
+            max-height: 700px;
+            padding-bottom: 20px;
+        }
+
+        /* VS METER (RESTORED) */
+        .vs-section {
+            background: rgba(0,0,0,0.3);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 25px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .vs-title {
+            text-align: center;
+            font-size: 11px;
+            color: var(--text-dim);
+            margin-bottom: 10px;
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 2px;
+        }
+
+        .meter-container {
+            display: flex;
+            height: 30px;
+            background: #222;
+            border-radius: 15px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .meter-bar {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            font-size: 12px;
+            font-weight: bold;
+            transition: width 1s ease;
+            width: 50%;
+        }
+
+        .meter-real {
+            background: linear-gradient(90deg, #333, #555);
+            justify-content: flex-start;
+            padding-left: 15px;
+            color: #aaa;
+        }
+
+        .meter-virtual {
+            background: linear-gradient(90deg, var(--secondary), var(--primary));
+            justify-content: flex-end;
+            padding-right: 15px;
+            color: #000;
+        }
+
+        .vs-badge {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            background: #000;
+            color: #fff;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            font-weight: bold;
+            border: 2px solid #333;
+            z-index: 10;
+        }
+
+        .gap-alert {
+            background: rgba(255, 0, 222, 0.1);
+            border-left: 3px solid var(--accent-pink);
+            padding: 10px;
+            font-size: 12px;
+            color: #ffccfa;
+            border-radius: 4px;
+            margin-top: 10px;
+            display: none; /* JS toggles this */
+        }
+        .gap-alert.show { display: block; }
+
+        /* Compare Toggle */
+        .compare-control {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            margin-bottom: 10px;
+            font-size: 12px;
+            color: var(--text-dim);
+        }
+        .compare-toggle {
+            margin-left: 10px;
+            cursor: pointer;
+            width: 40px;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            position: relative;
+            transition: 0.3s;
+        }
+        .compare-toggle.on { background: var(--primary); }
+        .compare-toggle::after {
+            content: '';
+            position: absolute;
+            left: 2px; top: 2px;
+            width: 16px; height: 16px;
+            background: #fff;
+            border-radius: 50%;
+            transition: 0.3s;
+        }
+        .compare-toggle.on::after { left: 22px; }
+
+        /* Result Type Card */
+        .type-card {
+            text-align: center;
+            padding: 25px 20px;
+            background: linear-gradient(180deg, rgba(0, 242, 255, 0.08) 0%, rgba(0,0,0,0) 100%);
+            border-top: 3px solid var(--primary);
+            border-radius: 20px;
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .type-label {
+            color: var(--primary);
+            font-size: 12px;
+            letter-spacing: 2px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: inline-block;
+            border: 1px solid var(--primary);
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        .type-name {
+            font-size: 28px;
+            font-weight: 900;
+            margin-bottom: 5px;
+            background: linear-gradient(90deg, #fff, var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(0,242,255,0.2);
+        }
+        
+        .type-catch {
+            font-family: 'Zen Kurenaido', sans-serif;
+            font-size: 15px;
+            color: #fff;
+            margin-bottom: 20px;
+            opacity: 0.9;
+        }
+        
+        .level-badge-container {
+            background: rgba(0,0,0,0.4);
+            border-radius: 12px;
+            padding: 10px 20px;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .level-val {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 28px;
+            color: var(--accent-green);
+            font-weight: bold;
+            line-height: 1;
+        }
+        .level-rank {
+            margin-top: 5px;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 2px 10px;
+            border-radius: 10px;
+            background: var(--accent-green);
+            color: #000;
+            text-transform: uppercase;
+        }
+
+        /* Deep Dive Button */
+        .shine-btn {
+            width: 100%;
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            border: none;
+            color: #000;
+            padding: 15px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: transform 0.2s;
+        }
+        .shine-btn:hover { transform: translateY(-2px); }
+
+        /* Level Up & Action */
+        .level-up-box {
+            background: rgba(0, 255, 157, 0.05);
+            border: 1px solid rgba(0, 255, 157, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .level-up-title {
+            color: var(--accent-green);
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .level-list {
+            font-size: 13px;
+            color: #ccc;
+            padding-left: 20px;
+            margin: 0 0 15px 0;
+            line-height: 1.6;
+        }
+
+        /* Recommendation Grid */
+        .rec-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .rec-box {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 12px;
+        }
+        
+        .rec-title {
+            color: var(--text-dim);
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .world-tags span {
+            display: inline-block;
+            background: rgba(112, 0, 255, 0.2);
+            color: #d1b3ff;
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            margin: 2px;
+        }
+
+        /* Type List Screen */
+        .type-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            padding-bottom: 20px;
+            overflow-y: auto;
+            max-height: 550px;
+        }
+
+        .type-list-card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100px;
+        }
+        
+        .type-list-card:hover {
+            background: rgba(0, 242, 255, 0.1);
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .type-icon { font-size: 24px; margin-bottom: 8px; }
+        .type-mini-name { font-weight: bold; color: #fff; margin-bottom: 4px; font-size: 11px; }
+        .type-mini-desc { color: #aaa; font-size: 9px; line-height: 1.2; }
+
+        /* DETAILED MODAL & DEEP DIVE */
+        .full-screen-modal {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10,10,15,0.98);
+            padding: 0;
+            display: none;
+            flex-direction: column;
+            z-index: 100;
+            overflow-y: auto;
+        }
+        .full-screen-modal.show { display: flex; }
+
+        .modal-content-wrapper {
+            padding: 30px;
+            max-width: 100%;
+        }
+
+        .modal-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .modal-icon { font-size: 50px; margin-bottom: 10px; display:block;}
+        .modal-title {
+            font-size: 32px;
+            font-weight: 900;
+            color: var(--primary);
+            text-shadow: 0 0 20px rgba(0,242,255,0.4);
+            margin: 5px 0;
+        }
+        .modal-catch {
+            font-family: 'Zen Kurenaido', sans-serif;
+            font-size: 16px;
+            color: #fff;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            padding-bottom: 15px;
+            display: inline-block;
+        }
+
+        .deep-shine-box {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.1), rgba(0,0,0,0));
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+        .deep-shine-title {
+            color: var(--accent-gold);
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .deep-shine-text {
+            font-family: 'Zen Kurenaido', sans-serif;
+            font-size: 16px;
+            line-height: 2;
+            color: #fff;
+        }
+
+        .modal-section {
+            margin-bottom: 25px;
+            background: rgba(255,255,255,0.03);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        .modal-label {
+            font-size: 12px;
+            color: var(--text-dim);
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .feature-list li {
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #ddd;
+            list-style: none;
+            position: relative;
+            padding-left: 15px;
+        }
+        .feature-list li::before {
+            content: "◆";
+            color: var(--secondary);
+            position: absolute;
+            left: 0; font-size: 10px; top: 3px;
+        }
+
+        .story-box {
+            font-family: 'Zen Kurenaido', sans-serif;
+            font-style: italic;
+            background: linear-gradient(45deg, rgba(0,0,0,0.5), rgba(18,18,26,0.5));
+            border-left: 3px solid var(--primary);
+            padding: 15px;
+            font-size: 15px;
+            color: #eee;
+            line-height: 1.8;
+        }
+
+        .grid-2col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .tag-good { color: var(--accent-green); font-weight:bold; }
+        .tag-bad { color: var(--accent-pink); font-weight:bold; }
+
+        .main-btn {
+            width: 100%;
+            background: linear-gradient(90deg, var(--secondary), var(--primary));
+            border: none;
+            color: #fff;
+            padding: 18px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(0, 242, 255, 0.3);
+            transition: transform 0.2s;
+            margin-bottom: 20px;
+        }
+        .main-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(0, 242, 255, 0.5);
+        }
+        .close-btn {
+            background: #333;
+            margin-top: 20px;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h1>Virtual Scope <span style="color:var(--primary)">+</span></h1>
+        <div class="subtitle">2つの世界で、自分の傾向と幸せをチェック</div>
+    </header>
+
+    <!-- 1. WELCOME SCREEN -->
+    <div id="screen-welcome" class="screen active">
+        <div class="welcome-content">
+            <div class="hero-visual">💎</div>
+            <p class="concept-text">
+                リアルとバーチャル、2つの世界。<br>
+                簡単な質問に答えるだけで、あなたの幸福度バランスと、
+                メタバースにおける<b>「9つの適性タイプ & 階級」</b>を診断します。
+            </p>
+            <button class="main-btn" onclick="startQuiz()">診断スタート</button>
+            <button class="sub-btn" onclick="showTypeList()"><i class="fa-solid fa-book-open"></i> 全タイプ図鑑を見る</button>
+        </div>
+    </div>
+
+    <!-- 2. QUIZ SCREEN -->
+    <div id="screen-quiz" class="screen">
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        
+        <div class="question-card">
+            <div class="category-badge" id="q-category">CATEGORY</div>
+            <div class="question-text" id="q-text">Loading...</div>
+            <div id="options-container"></div>
+        </div>
+    </div>
+
+    <!-- 3. RESULT SCREEN -->
+    <div id="screen-result" class="screen">
+        <div class="result-container">
+            
+            <!-- VS Meter (Restored) -->
+            <div class="vs-section">
+                <div class="vs-title">REAL vs VIRTUAL HAPPINESS</div>
+                <div class="meter-container">
+                    <div class="meter-bar meter-real" id="bar-real">REAL 50%</div>
+                    <div class="vs-badge">VS</div>
+                    <div class="meter-bar meter-virtual" id="bar-virtual">50% VIRTUAL</div>
+                </div>
+                <div style="font-size:11px; text-align:center; color:#888;" id="gap-message">バランス分析中...</div>
+                <div id="gap-alert" class="gap-alert">
+                    <i class="fa-solid fa-triangle-exclamation"></i> <strong>乖離アラート:</strong><br>
+                    現在、現実よりもバーチャルでの幸福度が大幅に高くなっています。これはVRがあなたの重要な「心の支え（セーフティネット）」として機能している証拠です。無理に現実に戻そうとせず、この場所を大切にしてください。
+                </div>
+            </div>
+
+            <!-- Type Result -->
+            <div class="type-card">
+                <div class="type-label">YOUR TYPE</div>
+                <div class="type-name" id="res-type-name">ANALYZING...</div>
+                <div class="type-catch" id="res-type-catch">...</div>
+                
+                <div class="level-badge-container">
+                    <div style="font-size:10px; color:#aaa; margin-bottom:5px;">VIRTUAL LEVEL</div>
+                    <div class="level-val" id="res-level-val">0<span class="level-max"> / 100</span></div>
+                    <div class="level-rank" id="res-level-rank">BEGINNER</div>
+                </div>
+            </div>
+
+            <!-- Deep Dive Button -->
+            <button class="shine-btn" onclick="openDeepDive()">
+                <i class="fa-solid fa-gem"></i> <span>あなたが真に「輝く時」を見る</span>
+            </button>
+
+            <!-- Level Up Info -->
+            <div class="level-up-box">
+                <div class="level-up-title"><i class="fa-solid fa-angles-up"></i> NEXT LEVEL CONDITIONS</div>
+                <ul class="level-list" id="levelup-list"></ul>
+            </div>
+
+            <!-- Compare Toggle (Hidden initially) -->
+            <div id="compare-container" class="compare-control" style="display:none;">
+                <span>前回の結果と比較</span>
+                <div class="compare-toggle" id="compare-switch" onclick="toggleCompare()"></div>
+            </div>
+
+            <!-- Radar Chart -->
+            <div style="height: 250px; position: relative; margin-bottom: 30px;">
+                <canvas id="resultChart"></canvas>
+            </div>
+
+            <!-- Extra Info -->
+            <div class="rec-grid">
+                <!-- Worlds -->
+                <div class="rec-box">
+                    <div class="rec-title"><i class="fa-solid fa-vr-cardboard"></i> おすすめワールド</div>
+                    <div class="world-tags" id="world-list"></div>
+                </div>
+                <!-- Match -->
+                <div class="rec-box">
+                    <div class="rec-title"><i class="fa-solid fa-heart"></i> 相性の良いタイプ</div>
+                    <div style="font-size:13px;" id="good-match-text"></div>
+                </div>
+            </div>
+
+            <button class="sub-btn" style="width:100%; margin-bottom:10px;" onclick="openCurrentTypeModal()">
+                <i class="fa-solid fa-book"></i> タイプ詳細・落とし穴を見る
+            </button>
+
+            <button class="main-btn" onclick="resetApp()">トップに戻る</button>
+        </div>
+    </div>
+
+    <!-- 4. TYPE LIST SCREEN -->
+    <div id="screen-types" class="screen">
+        <h3 style="text-align:center; margin-bottom:20px;">全9タイプ図鑑</h3>
+        <div class="type-grid" id="type-grid-container">
+            <!-- Grid Items Injected -->
+        </div>
+        <button class="main-btn" onclick="hideTypeList()">戻る</button>
+    </div>
+
+    <!-- 5. DETAILED MODAL (General) -->
+    <div id="type-detail-modal" class="full-screen-modal">
+        <div class="modal-content-wrapper">
+            <div class="modal-header">
+                <span class="modal-icon" id="m-icon"></span>
+                <div class="modal-title" id="m-title">TYPE NAME</div>
+                <div class="modal-catch" id="m-catch">Catchphrase</div>
+            </div>
+
+            <!-- Story -->
+            <div class="modal-section">
+                <div class="modal-label"><i class="fa-solid fa-book"></i> WORLD VIEW</div>
+                <div class="story-box" id="m-story">Story text...</div>
+            </div>
+
+            <!-- Features -->
+            <div class="modal-section">
+                <div class="modal-label"><i class="fa-solid fa-list-check"></i> 3つの特徴</div>
+                <ul class="feature-list" id="m-features"></ul>
+            </div>
+
+            <div class="grid-2col">
+                <div class="modal-section">
+                    <div class="modal-label" style="color:var(--accent-pink)"><i class="fa-solid fa-triangle-exclamation"></i> 落とし穴</div>
+                    <div style="font-size:13px; line-height:1.5;" id="m-pitfall">...</div>
+                </div>
+                 <div class="modal-section">
+                    <div class="modal-label"><i class="fa-solid fa-link"></i> 相性</div>
+                    <div style="font-size:13px; line-height:1.6;">
+                        <span style="color:var(--accent-green)">Good:</span> <span id="m-good"></span><br>
+                        <span style="color:var(--accent-pink)">Caution:</span> <span id="m-caution"></span>
+                    </div>
+                </div>
+            </div>
+
+            <button class="main-btn close-btn" onclick="closeTypeModal()">閉じる</button>
+        </div>
+    </div>
+
+    <!-- 6. DEEP DIVE MODAL (Shine) -->
+    <div id="deep-dive-modal" class="full-screen-modal">
+        <div class="modal-content-wrapper">
+            <div class="modal-header">
+                <div style="font-size:12px; color:var(--accent-gold); letter-spacing:2px;">DEEP ANALYSIS</div>
+                <div class="modal-title" id="d-title" style="color:#fff;">TYPE NAME</div>
+            </div>
+
+            <div class="deep-shine-box">
+                <div class="deep-shine-title"><i class="fa-solid fa-star"></i> あなたが真に輝く瞬間</div>
+                <div class="deep-shine-text" id="d-text">
+                    ここに長文のエモいテキストが入ります。
+                </div>
+            </div>
+
+            <div class="modal-section">
+                <div class="modal-label"><i class="fa-solid fa-shoe-prints"></i> その輝きのためのアクション</div>
+                <div style="font-size:15px; font-weight:bold; color:#fff;" id="d-action">...</div>
+            </div>
+
+            <button class="main-btn close-btn" onclick="closeDeepDive()">閉じる</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 9 TYPES DATABASE ---
+    const typeData = {
+        "connector": {
+            icon: "🤝",
+            name: "コネクター",
+            catch: "運命の縁を結ぶ、世界の架け橋",
+            features: ["圧倒的な顔の広さと人脈", "初対面同士を繋げる天才", "情報のハブとして頼られる"],
+            deepShine: "あなたが最も輝くのは、誰かの「孤独」が終わる瞬間に立ち会った時です。<br>例えば、大規模なパーティの片隅で、誰とも話せずにいる初心者を見つけた時。あなたが「こんばんは」と声をかけ、そのまま友人の輪に引き入れた瞬間、その人の世界はモノクロからカラーへと変わります。<br>単なるお喋り好きではありません。あなたは、バラバラだった点と点を線で結び、そこに「居場所」という名の星座を描くことができる、稀有な才能の持ち主なのです。",
+            pitfall: "八方美人になり、誰とも深い話ができない「人脈疲れ」に陥る。",
+            action: "今日は自分から「はじめまして」の人に3人声をかける。",
+            good: "ドリーマー、リフレッシャー",
+            caution: "強い信念を持つ「ヒーロー」とは意見がぶつかることも。",
+            story: "喧騒に包まれた酒場ワールド。あなたはカウンターの真ん中に立ち、右の戦士と左の魔法使いを引き合わせた。あなたの言葉一つで、新しいパーティが、新しい物語が生まれていく。",
+            worlds: ["🗣️ マッチング", "🍻 居酒屋", "🎉 イベント会場"],
+            levelUp: ["自分から10人に挨拶", "小さなイベント企画", "聞き役に回る"]
+        },
+        "navigator": {
+            icon: "🏃",
+            name: "ナビゲーター",
+            catch: "心踊る体験へ誘う、水先案内人",
+            features: ["最新ワールドへの感度が高い", "退屈させないエンターテイナー", "フットワークの軽さは随一"],
+            deepShine: "あなたが最も輝くのは、あなたの案内で誰かの瞳が好奇心で輝く時です。<br>「こっちに凄い景色があるんだ！」と手を引いて連れて行った先で、相手が「わぁっ！」と声を上げる瞬間。その笑顔こそが、あなたにとって最高の報酬でしょう。<br>あなたは単なるガイドではありません。退屈という霧を晴らし、皆の心に「ワクワク」という火を灯すことができる、冒険のリーダーなのです。",
+            pitfall: "サービス精神が強すぎて、自分の楽しみを犠牲にしてしまう。",
+            action: "初心者を一人、とっておきの絶景ワールドへ案内する。",
+            good: "マスター、ヒーロー",
+            caution: "静寂を好む「ドリーマー」には、あなたの元気が負担になるかも。",
+            story: "ポータルをくぐった先で上がる歓声。「こんな世界初めて！」その言葉を聞くために、あなたは今日も走り続ける。",
+            worlds: ["🎮 ゲーム", "💃 ダンスクラブ", "🎢 アトラクション"],
+            levelUp: ["新ワールド5つ開拓", "ダンスの幅を広げる", "初心者ガイド役"]
+        },
+        "hero": {
+            icon: "🛡️",
+            name: "ヒーロー",
+            catch: "揺るがぬ信念、皆の居場所の守護者",
+            features: ["コミュニティの理念を作る", "トラブル仲裁の信頼感", "弱きを助ける正義感"],
+            deepShine: "あなたが最も輝くのは、混沌とした場に秩序と安心を取り戻した時です。<br>トラブルや争いが起き、皆が不安に包まれている中、あなたが静かに、しかし力強く発する一言。それで場が鎮まり、再び平和が訪れる瞬間。<br>あなたはただのまとめ役ではありません。皆が安心して帰ってこられる「家」を守り続ける、精神的支柱なのです。",
+            pitfall: "「自分がやらねば」と抱え込み、バーンアウト（燃え尽き）する。",
+            action: "困っている人のSNS投稿に、励ましのリプライを送る。",
+            good: "クリエイター、ナビゲーター",
+            caution: "自由奔放な「エクスプローラー」には振り回されて疲れるかも。",
+            story: "嵐のようなトラブルが過ぎ去った後、あなたの周りには自然と人が集まる。あなたがそこにいるだけで、その場所は守られているのだ。",
+            worlds: ["🔰 案内所", "🏫 学園・教室", "🛡️ RPG"],
+            levelUp: ["悩みを最後まで聞く", "弱みをあえて見せる", "理想と現実のバランス"]
+        },
+        "dreamer": {
+            icon: "🛌",
+            name: "ドリーマー",
+            catch: "深淵なる静寂の住人",
+            features: ["アバターとの高い同調率", "言葉を必要としない感性", "VR睡眠のプロフェッショナル"],
+            deepShine: "あなたが最も輝くのは、言葉というノイズを捨て、魂だけで誰かと繋がった時です。<br>隣で眠る誰かの寝息、ただ焚き火を見つめる沈黙の時間。言葉を交わさなくても「通じ合っている」と感じる、その静謐な瞬間。<br>あなたは現実逃避をしているのではありません。騒がしい現実では決して得られない、魂の休息地をこの世界に見出した賢者なのです。",
+            pitfall: "現実世界への関心が薄れ、生活リズムがVR主体になりすぎる。",
+            action: "今日はいつもより30分早くログインし、ただ波音を聞く。",
+            good: "コネクター、リフレッシャー",
+            caution: "議論好きな「チャレンジャー」とはペースが合わない。",
+            story: "視界いっぱいに広がる星屑。現実の重力から解き放たれ、あなたの意識は電子の海に溶けていく。ここは夢ではなく、もう一つの確かな現実。",
+            worlds: ["🛌 睡眠", "🌌 星空・宇宙", "🌧️ 雨の部屋"],
+            levelUp: ["寝環境を整える", "お気に入りASMR発見", "現実の睡眠確保"]
+        },
+        "master": {
+            icon: "🦋",
+            name: "マスター",
+            catch: "指先まで魅せる、至高の表現者",
+            features: ["アバターの「かわいい/かっこいい」を熟知", "非言語での求心力", "写真や動画映えの天才"],
+            deepShine: "あなたが最も輝くのは、アバターと魂が完全に一体化し、見る者すべてを魅了した時です。<br>ふとした仕草、完璧な角度での視線。言葉で語るよりも雄弁に、あなたの存在そのものが周囲の空気を変えてしまう瞬間。<br>それは単なるナルシシズムではありません。理想の自分を極限まで追求し、演じ切ることで到達できる、ある種の芸術的境地なのです。",
+            pitfall: "「見られる自分」を作りすぎて、素の自分を出せなくなる。",
+            action: "鏡の前で、一番魅力的に見えるポーズを一つ研究する。",
+            good: "ナビゲーター、ヒーロー",
+            caution: "理屈っぽい「チャレンジャー」には、あなたの感性が伝わりにくい。",
+            story: "スポットライトを浴びた瞬間、あなたは完全に「その子」になる。指先の角度、視線の流し方。その全てが計算された魔法なのだ。",
+            worlds: ["🪞 ミラー", "👗 試着", "📸 スタジオ"],
+            levelUp: ["表情設定を見直す", "新衣装コーデ", "フルトラ挑戦"]
+        },
+        "refresher": {
+            icon: "☕",
+            name: "リフレッシャー",
+            catch: "自由を愛する、風の旅人",
+            features: ["群れずにソロを楽しむ強さ", "美しい景色への審美眼", "程よい距離感の付き合い"],
+            deepShine: "あなたが最も輝くのは、誰にも干渉されず、美しい世界を独り占めにした時です。<br>絶景ワールドの丘の上で、ただ風の音を聞きながらコーヒーを飲む。人間関係のしがらみから解き放たれ、自分自身を取り戻すその瞬間。<br>あなたは孤独なのではありません。「孤独」という贅沢な時間を楽しむことができる、自立した精神の持ち主です。",
+            pitfall: "人との関わりを避けすぎて、いざという時に孤独を感じる。",
+            action: "UIを全て消して、気に入った景色を一枚だけ写真に撮る。",
+            good: "ドリーマー、クリエイター",
+            caution: "束縛の強い「ヒーロー」タイプとは距離を置きたくなる。",
+            story: "誰にも邪魔されない丘の上。淹れたてのコーヒーの湯気が揺れる。あなたは知っている。最高の贅沢とは、この電子の空間を独り占めすることだと。",
+            worlds: ["🌿 自然", "☕ カフェ", "🏝️ リゾート"],
+            levelUp: ["ソロ時間の確保", "感動を写真に残す", "ストレス源から離れる"]
+        },
+        "creator": {
+            icon: "🎨",
+            name: "クリエイター",
+            catch: "0から1を生む、世界創造の神",
+            features: ["圧倒的な世界観と技術力", "孤独な作業を愛する集中力", "作品で語る職人気質"],
+            deepShine: "あなたが最も輝くのは、あなたの脳内にしかなかった景色が、誰かの現実になった時です。<br>あなたが作ったワールドで誰かが笑い、あなたが作ったアバターを誰かが纏う。「これを作ってくれてありがとう」という言葉は、何よりの称賛でしょう。<br>あなたはただの製作者ではありません。0と1の羅列に命を吹き込み、このメタバースという宇宙を拡張し続ける創造神の一柱なのです。",
+            pitfall: "こだわりすぎて完成せず、誰にも見せずに終わってしまう。",
+            action: "思いついたアイデアを、ワールド内のペンで空中に書き殴る。",
+            good: "ヒーロー、チャレンジャー",
+            caution: "あなたの苦労を知らずに批判する人には容赦しない。",
+            story: "何もない空間にポリゴンを積み上げる。神様が7日で世界を作ったなら、あなたは徹夜でそれを作る。この世界にある全ては、あなたの指先から生まれた。",
+            worlds: ["🎨 展示会", "🔧 技術検証", "🏛️ 廃墟"],
+            levelUp: ["一つ公開してみる", "他作品からインプット", "制作の休息日"]
+        },
+        "challenger": {
+            icon: "🚀",
+            name: "チャレンジャー",
+            catch: "最先端を駆ける、知の開拓者",
+            features: ["新機能・新技術への嗅覚", "議論を恐れない知的好奇心", "変化を楽しむ適応力"],
+            deepShine: "あなたが最も輝くのは、誰も見たことのない「新しい可能性」を最初に掴み取った時です。<br>ベータ版の新機能、難解な新技術。皆が尻込みする中、真っ先に飛び込み「これ、面白いよ！」と叫ぶ瞬間。<br>あなたはトラブルメーカーではありません。停滞した世界を揺り動かし、人類（ユーザー）を次のステージへと進化させる、勇敢な開拓者なのです。",
+            pitfall: "知識マウントをとってしまい、煙たがられる。",
+            action: "アップデート情報や技術記事を一つ読み込む。",
+            good: "クリエイター、ナビゲーター",
+            caution: "変化を嫌う「ドリーマー」とは話が噛み合わない。",
+            story: "「ベータ版の新機能、もう試した？」あなたのその言葉が、停滞した空気を切り裂く。誰も見たことのない未来へ、一番乗りするのはいつだってあなただ。",
+            worlds: ["🧪 Betaテスト", "🛸 SF", "🗣️ 討論"],
+            levelUp: ["新技術を試す", "知見を発信", "異分野交流"]
+        },
+        "explorer": {
+            icon: "🧭",
+            name: "エクスプローラー",
+            catch: "未知を記録する、放浪の冒険家",
+            features: ["地図にない場所へ行く勇気", "体験を言語化・記録する力", "特定の場所に留まらない自由"],
+            deepShine: "あなたが最も輝くのは、誰も知らない「世界の裏側」を見つけた時です。<br>偶然迷い込んだ廃墟、バグで見つけた美しい隙間。誰も気に留めない場所に価値を見出し、それを記録に残す瞬間。<br>あなたは迷子ではありません。皆が見ている表層の世界ではなく、その奥にある深淵なる美しさを発見できる、真の冒険家なのです。",
+            pitfall: "広く浅くなりすぎて、「帰る場所」がなくなる。",
+            action: "『New』タブで見かけた、接続数0のワールドに入ってみる。",
+            good: "ヒーロー、マスター",
+            caution: "いつも同じ場所にいる「コネクター」には退屈を感じる。",
+            story: "道なき道を進む。バグで裏世界に落ちたとしても、それすら冒険の一部だ。あなたの足跡は、やがて誰かが通る道になる。",
+            worlds: ["🗺️ 迷路", "👻 ホラー", "🏙️ 再現都市"],
+            levelUp: ["未開の地へ行く", "旅の記録アルバム", "偶然を大切に"]
+        }
+    };
+
+    // --- QUESTION DATA ---
+    const optionsStandard = [
+        { label: "5. 非常によくあてはまる", score: 5 },
+        { label: "4. あてはまる", score: 4 },
+        { label: "3. どちらともいえない", score: 3 },
+        { label: "2. あまりあてはまらない", score: 2 },
+        { label: "1. 全くあてはまらない", score: 1 }
+    ];
+
+    const questions = [
+        // REALITY
+        { cat: "REAL LIFE CHECK", txt: "ここ最近、現実生活で心からリラックスできていますか？", type: "real", opts: optionsStandard },
+        { cat: "REAL LIFE CHECK", txt: "現実で困ったとき、すぐに相談できる相手はいますか？", type: "real", opts: [
+            {label:"5. 5人以上いる（安心）", score:5}, 
+            {label:"4. 3-4人はいる", score:4}, 
+            {label:"3. 2人くらい", score:3},
+            {label:"2. 1人だけいる", score:2},
+            {label:"1. 誰もいない（不安）", score:1}
+        ]},
+        { cat: "REAL LIFE CHECK", txt: "現実での活動に、身体的・環境的な制限を感じますか？", type: "real", opts: [
+            {label:"5. 全く感じない（自由）", score:5}, 
+            {label:"4. ほとんど感じない", score:4}, 
+            {label:"3. たまに感じる", score:3},
+            {label:"2. よく感じる", score:2},
+            {label:"1. 常に感じる（不自由）", score:1}
+        ]},
+
+        // VIRTUAL
+        { cat: "VIRTUAL STYLE", txt: "アバターの身体は、生身の身体よりもしっくりくると感じますか？", type: "vir", factor: "phy", opts: optionsStandard },
+        { cat: "VIRTUAL STYLE", txt: "VR空間での睡眠や休息は、現実よりも安らぎを感じますか？", type: "vir", factor: "phy", opts: optionsStandard },
+        { cat: "VIRTUAL STYLE", txt: "VRにいる時は、現実の疲れや痛みを忘れることができますか？", type: "vir", factor: "phy", opts: optionsStandard },
+        
+        { cat: "VIRTUAL STYLE", txt: "VR内には、心から安心して過ごせる居場所（コミュニティ）がありますか？", type: "vir", factor: "soc", opts: optionsStandard },
+        { cat: "VIRTUAL STYLE", txt: "アバターを介すことで、普段よりスムーズに会話ができますか？", type: "vir", factor: "soc", opts: optionsStandard },
+        { cat: "VIRTUAL STYLE", txt: "VR内で誰かの役に立っている（イベント運営や案内など）実感はありますか？", type: "vir", factor: "soc", opts: optionsStandard },
+
+        { cat: "VIRTUAL STYLE", txt: "メタバースでの生活は、現実逃避ではなく「人生の拡張」だと感じますか？", type: "vir", factor: "men", opts: optionsStandard },
+        { cat: "VIRTUAL STYLE", txt: "VRでの創作や探索を通じて、自分に自信がついたと感じますか？", type: "vir", factor: "men", opts: optionsStandard },
+        { cat: "VIRTUAL STYLE", txt: "VRがあるおかげで、今の人生は全体として「悪くない」と思えますか？", type: "vir", factor: "men", opts: optionsStandard }
+    ];
+
+    let currentQ = 0;
+    let scores = { real: 0, vir: 0, phy: 0, soc: 0, men: 0 };
+    let currentResultKey = "";
+    let previousData = null; // Store previous result
+    let chartInstance = null; // Chart.js instance
+
+    // --- APP LOGIC ---
+
+    function startQuiz() {
+        // Reset state
+        currentQ = 0;
+        scores = { real: 0, vir: 0, phy: 0, soc: 0, men: 0 };
+        // Load history
+        const saved = localStorage.getItem('virtualScopeHistory');
+        if(saved) {
+            previousData = JSON.parse(saved);
+        }
+
+        document.getElementById('screen-welcome').classList.remove('active');
+        document.getElementById('screen-quiz').classList.add('active');
+        renderQuestion();
+    }
+    
+    function showTypeList() {
+        document.getElementById('screen-welcome').classList.remove('active');
+        document.getElementById('screen-types').classList.add('active');
+        const container = document.getElementById('type-grid-container');
+        container.innerHTML = '';
+        Object.keys(typeData).forEach(key => {
+            const data = typeData[key];
+            const div = document.createElement('div');
+            div.className = 'type-list-card';
+            div.innerHTML = `<div class="type-icon">${data.icon}</div><div class="type-mini-name">${data.name}</div><div class="type-mini-desc">${data.catch}</div>`;
+            div.onclick = () => openTypeModal(data);
+            container.appendChild(div);
+        });
+    }
+
+    function hideTypeList() {
+        document.getElementById('screen-types').classList.remove('active');
+        document.getElementById('screen-welcome').classList.add('active');
+    }
+
+    // GENERAL MODAL
+    function openTypeModal(data) {
+        document.getElementById('m-icon').innerText = data.icon;
+        document.getElementById('m-title').innerText = data.name;
+        document.getElementById('m-catch').innerText = data.catch;
+        document.getElementById('m-story').innerText = data.story;
+        
+        const fList = document.getElementById('m-features');
+        fList.innerHTML = '';
+        data.features.forEach(f => {
+            const li = document.createElement('li');
+            li.innerText = f;
+            fList.appendChild(li);
+        });
+
+        document.getElementById('m-pitfall').innerText = data.pitfall;
+        document.getElementById('m-good').innerText = data.good;
+        document.getElementById('m-caution').innerText = data.caution;
+
+        document.getElementById('type-detail-modal').classList.add('show');
+    }
+    function closeTypeModal() { document.getElementById('type-detail-modal').classList.remove('show'); }
+    function openCurrentTypeModal() { if(currentResultKey && typeData[currentResultKey]) openTypeModal(typeData[currentResultKey]); }
+
+    // DEEP DIVE MODAL
+    function openDeepDive() {
+        if(currentResultKey && typeData[currentResultKey]) {
+            const data = typeData[currentResultKey];
+            document.getElementById('d-title').innerText = data.name;
+            document.getElementById('d-text').innerHTML = data.deepShine;
+            document.getElementById('d-action').innerText = data.action;
+            document.getElementById('deep-dive-modal').classList.add('show');
+        }
+    }
+    function closeDeepDive() { document.getElementById('deep-dive-modal').classList.remove('show'); }
+
+    function renderQuestion() {
+        const q = questions[currentQ];
+        document.getElementById('q-category').textContent = q.cat;
+        document.getElementById('q-text').textContent = q.txt;
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        const percent = ((currentQ) / questions.length) * 100;
+        document.getElementById('progress-fill').style.width = percent + "%";
+        q.opts.forEach(opt => {
+            const btn = document.createElement('div');
+            btn.className = 'option-btn';
+            btn.innerHTML = `<span>${opt.label}</span> <i class="fa-solid fa-chevron-right" style="font-size:12px; opacity:0.5;"></i>`;
+            btn.onclick = () => handleAnswer(opt.score, q);
+            container.appendChild(btn);
+        });
+    }
+
+    function handleAnswer(score, q) {
+        if(q.type === 'real') scores.real += score;
+        if(q.type === 'vir') {
+            scores.vir += score;
+            scores[q.factor] += score;
+        }
+        currentQ++;
+        if(currentQ < questions.length) {
+            renderQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.getElementById('screen-quiz').classList.remove('active');
+        document.getElementById('screen-result').classList.add('active');
+
+        // 1. VS Meter & Gap Alert
+        const realPct = Math.round((scores.real / 15) * 100);
+        const virPct = Math.round((scores.vir / 45) * 100);
+        const total = realPct + virPct || 1; 
+        const realW = (realPct / total) * 100;
+        const virW = (virPct / total) * 100;
+
+        document.getElementById('bar-real').style.width = realW + "%";
+        document.getElementById('bar-real').innerText = `REAL ${realPct}%`;
+        document.getElementById('bar-virtual').style.width = virW + "%";
+        document.getElementById('bar-virtual').innerText = `${virPct}% VIRTUAL`;
+
+        let gapMsg = "バランス分析中...";
+        const alertBox = document.getElementById('gap-alert');
+        if(virPct > realPct + 20) {
+            gapMsg = "⚠️ 乖離検知: セーフティネット稼働中";
+            alertBox.classList.add('show');
+        } else {
+            gapMsg = "⚖️ 良好なバランスです";
+            alertBox.classList.remove('show');
+        }
+        document.getElementById('gap-message').innerText = gapMsg;
+
+        // 2. Type & Level
+        const factors = [
+            {k: 'soc', v: scores.soc},
+            {k: 'phy', v: scores.phy},
+            {k: 'men', v: scores.men}
+        ].sort((a,b) => b.v - a.v);
+
+        const primary = factors[0];
+        const secondary = factors[1];
+        
+        // Level Calc
+        let rawScore = primary.v / 15; 
+        let level = Math.floor(rawScore * 100);
+        if(level === 0) level = 1;
+
+        let rank = "BEGINNER";
+        if(level >= 100) { level = 100; rank = "MASTER"; }
+        else if(level >= 80) rank = "EXPERT";
+        else if(level >= 50) rank = "ADVANCE";
+        else if(level >= 20) rank = "ACTIVE";
+
+        document.getElementById('res-level-val').innerHTML = `${level}<span class="level-max"> / 100</span>`;
+        document.getElementById('res-level-rank').innerText = rank;
+        
+        // Type Logic
+        const isPure = (primary.v - secondary.v) >= 4;
+        if (primary.k === 'soc') {
+            if (isPure) currentResultKey = "connector";
+            else if (secondary.k === 'phy') currentResultKey = "navigator";
+            else currentResultKey = "hero";
+        } else if (primary.k === 'phy') {
+            if (isPure) currentResultKey = "dreamer";
+            else if (secondary.k === 'soc') currentResultKey = "master";
+            else currentResultKey = "refresher";
+        } else { 
+            if (isPure) currentResultKey = "creator";
+            else if (secondary.k === 'soc') currentResultKey = "challenger";
+            else currentResultKey = "explorer";
+        }
+
+        const res = typeData[currentResultKey];
+        document.getElementById('res-type-name').innerText = res.name;
+        document.getElementById('res-type-catch').innerText = res.catch;
+
+        // Populate Lists
+        const luList = document.getElementById('levelup-list');
+        luList.innerHTML = '';
+        res.levelUp.forEach(txt => {
+            const li = document.createElement('li');
+            li.textContent = txt;
+            luList.appendChild(li);
+        });
+
+        const wList = document.getElementById('world-list');
+        wList.innerHTML = '';
+        res.worlds.forEach(w => {
+            const span = document.createElement('span');
+            span.textContent = w;
+            wList.appendChild(span);
+        });
+
+        document.getElementById('good-match-text').innerText = res.good;
+
+        // 3. Save Data & Compare Setup
+        const currentData = { scores: {...scores}, date: new Date().toISOString() };
+        localStorage.setItem('virtualScopeHistory', JSON.stringify(currentData));
+
+        if(previousData) {
+            document.getElementById('compare-container').style.display = 'flex';
+        }
+
+        renderChart(false);
+    }
+
+    function toggleCompare() {
+        const toggle = document.getElementById('compare-switch');
+        const isOn = toggle.classList.toggle('on');
+        renderChart(isOn);
+    }
+
+    function renderChart(showCompare) {
+        if(chartInstance) chartInstance.destroy();
+
+        // Data Prep
+        // Labels: Soc, Phy, Men, RealFill, VirFill(Total)
+        // Scores are /15 for factors, /15 for Real. For VirTotal /45.
+        // We normalize all to 100 scale for chart
+        
+        const currentSet = [
+            (scores.soc/15)*100,
+            (scores.phy/15)*100,
+            (scores.men/15)*100,
+            (scores.real/15)*100,
+            (scores.vir/45)*100 
+        ];
+
+        const datasets = [{
+            label: '今回',
+            data: currentSet,
+            backgroundColor: 'rgba(0, 242, 255, 0.2)',
+            borderColor: '#00f2ff',
+            borderWidth: 2,
+            pointBackgroundColor: '#fff'
+        }];
+
+        if(showCompare && previousData) {
+            const pScores = previousData.scores;
+            const prevSet = [
+                (pScores.soc/15)*100,
+                (pScores.phy/15)*100,
+                (pScores.men/15)*100,
+                (pScores.real/15)*100,
+                (pScores.vir/45)*100 
+            ];
+            datasets.push({
+                label: '前回',
+                data: prevSet,
+                backgroundColor: 'rgba(100, 100, 100, 0.2)',
+                borderColor: '#888',
+                borderWidth: 2,
+                pointBackgroundColor: '#ccc',
+                borderDash: [5, 5]
+            });
+        }
+
+        // Add % to labels
+        const labels = [
+            `社会性 (${Math.round(currentSet[0])}%)`,
+            `身体性 (${Math.round(currentSet[1])}%)`,
+            `精神性 (${Math.round(currentSet[2])}%)`,
+            `現実充実 (${Math.round(currentSet[3])}%)`,
+            `仮想充実 (${Math.round(currentSet[4])}%)`
+        ];
+
+        const ctx = document.getElementById('resultChart').getContext('2d');
+        chartInstance = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: labels,
+                datasets: datasets
+            },
+            options: {
+                scales: {
+                    r: {
+                        angleLines: { color: 'rgba(255,255,255,0.1)' },
+                        grid: { color: 'rgba(255,255,255,0.1)' },
+                        pointLabels: { color: '#aaa', font:{size:11} },
+                        suggestedMin: 0, suggestedMax: 100,
+                        ticks: { display: false }
+                    }
+                },
+                plugins: { legend: { display: true, labels:{color:'#fff'} } },
+                maintainAspectRatio: false
+            }
+        });
+    }
+
+    function resetApp() {
+        // Reset Logic
+        document.getElementById('screen-result').classList.remove('active');
+        document.getElementById('screen-welcome').classList.add('active');
+        currentQ = 0;
+        // Don't clear history
+    }
+
+</script>
+</body>
+</html>
